@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon Team Builder</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: #f0f4f8;
+      color: #2d3748;
+      min-height: 100vh;
+      padding: 32px 16px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 28px;
+      color: #2d3748;
+    }
+    h1 span { color: #e53e3e; }
+
+    .layout {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 680px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* ── Card ── */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .card h2 {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #718096;
+      margin-bottom: 16px;
+    }
+
+    /* ── Search ── */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .search-row input {
+      flex: 1;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-family: inherit;
+      font-size: 15px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .search-row input:focus { border-color: #63b3ed; }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 18px;
+      cursor: pointer;
+      transition: filter .15s;
+    }
+    .btn:hover { filter: brightness(0.93); }
+    .btn-blue  { background: #3182ce; color: #fff; }
+    .btn-green { background: #38a169; color: #fff; width: 100%; margin-top: 14px; }
+    .btn-red   { background: #fc8181; color: #fff; font-size: 12px; padding: 5px 10px; }
+
+    
+    #status-msg { font-size: 14px; color: #e53e3e; min-height: 20px; margin-bottom: 4px; }
+
+   
+    #preview { display: none; flex-direction: column; align-items: center; gap: 12px; }
+    #preview.visible { display: flex; }
+
+    #poke-img {
+      width: 130px; height: 130px;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    .poke-header { text-align: center; }
+    .poke-header .name {
+      font-size: 22px;
+      font-weight: 800;
+      text-transform: capitalize;
+    }
+    .poke-header .pid { font-size: 13px; color: #a0aec0; }
+
+    .types { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .type-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      text-transform: capitalize;
+      color: #fff;
+    }
+    .type-fire     { background:#f08030; }
+    .type-water    { background:#6890f0; }
+    .type-grass    { background:#78c850; color:#333; }
+    .type-electric { background:#f8d030; color:#333; }
+    .type-psychic  { background:#f85888; }
+    .type-ice      { background:#98d8d8; color:#333; }
+    .type-dragon   { background:#7038f8; }
+    .type-dark     { background:#705848; }
+    .type-fairy    { background:#ee99ac; color:#333; }
+    .type-fighting { background:#c03028; }
+    .type-flying   { background:#a890f0; }
+    .type-poison   { background:#a040a0; }
+    .type-ground   { background:#e0c068; color:#333; }
+    .type-rock     { background:#b8a038; }
+    .type-bug      { background:#a8b820; color:#333; }
+    .type-ghost    { background:#705898; }
+    .type-steel    { background:#b8b8d0; color:#333; }
+    .type-normal   { background:#a8a878; }
+
+    #poke-audio { width: 100%; }
+
+    .moves-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+    .move-slot label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #a0aec0;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .move-slot select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      padding: 7px 8px;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 7px;
+      outline: none;
+      text-transform: capitalize;
+      cursor: pointer;
+      background: #fff;
+    }
+    .move-slot select:focus { border-color: #63b3ed; }
+
+    /* ── Team ── */
+    #team-empty {
+      font-size: 14px;
+      color: #a0aec0;
+      text-align: center;
+      padding: 24px 0;
+    }
+
+    .team-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .team-card {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.07);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+    }
+    .team-card img {
+      width: 60px; height: 60px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      flex-shrink: 0;
+    }
+    .team-card-info { flex: 1; min-width: 0; }
+    .team-card-info .name {
+      font-size: 16px;
+      font-weight: 800;
+      text-transform: capitalize;
+      margin-bottom: 4px;
+    }
+    .team-card-moves {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .move-pill {
+      background: #edf2f7;
+      border-radius: 20px;
+      padding: 2px 9px;
+      font-size: 12px;
+      text-transform: capitalize;
+      color: #4a5568;
+    }
+    .team-slot-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e0;
+      width: 18px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    #team-count {
+      font-size: 13px;
+      color: #a0aec0;
+      margin-left: 8px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<h1>⚔️ <span>Pokémon</span> Team Builder</h1>
+
+<div class="layout">
+
+  
+  <div class="card">
+    <h2>Find Pokémon</h2>
+
+    <div class="search-row">
+      <input type="text" id="poke-input" placeholder="Name or ID…" autocomplete="off" />
+      <button class="btn btn-blue" id="find-btn">Find</button>
+    </div>
+
+    <div id="status-msg"></div>
+
+    <div id="preview">
+      <img id="poke-img" src="" alt="" />
+
+      <div class="poke-header">
+        <div class="name" id="poke-name"></div>
+        <div class="pid"  id="poke-id"></div>
+      </div>
+
+      <div class="types" id="poke-types"></div>
+
+      <audio id="poke-audio" controls style="display:none;width:100%;"></audio>
+
+      <div style="width:100%">
+        <div style="font-size:11px;font-weight:700;color:#a0aec0;text-transform:uppercase;margin-bottom:8px;">Moves</div>
+        <div class="moves-grid">
+          <div class="move-slot"><label>Move 1</label><select id="move1"></select></div>
+          <div class="move-slot"><label>Move 2</label><select id="move2"></select></div>
+          <div class="move-slot"><label>Move 3</label><select id="move3"></select></div>
+          <div class="move-slot"><label>Move 4</label><select id="move4"></select></div>
+        </div>
+      </div>
+
+      <button class="btn btn-green" id="add-btn">+ Add to Team</button>
+    </div>
+  </div>
+
+
+  <div>
+    <div style="display:flex;align-items:baseline;margin-bottom:14px;">
+      <span style="font-size:18px;font-weight:800;">My Team</span>
+      <span id="team-count">0 / 6</span>
+    </div>
+
+    <div id="team-empty">No Pokémon added yet.</div>
+    <div class="team-list" id="team-list"></div>
+  </div>
+
+</div>
+
+<script>
+  var cache = {};
+  var currentPokemon = null;
+  var team = [];
+
+  var pokeInput  = document.getElementById('poke-input');
+  var findBtn    = document.getElementById('find-btn');
+  var statusMsg  = document.getElementById('status-msg');
+  var preview    = document.getElementById('preview');
+  var pokeImg    = document.getElementById('poke-img');
+  var pokeName   = document.getElementById('poke-name');
+  var pokeId     = document.getElementById('poke-id');
+  var pokeTypes  = document.getElementById('poke-types');
+  var pokeAudio  = document.getElementById('poke-audio');
+  var addBtn     = document.getElementById('add-btn');
+  var teamList   = document.getElementById('team-list');
+  var teamEmpty  = document.getElementById('team-empty');
+  var teamCount  = document.getElementById('team-count');
+  var moveSelects = [1,2,3,4].map(function(n){ return document.getElementById('move'+n); });
+
+  function fetchPokemon() {
+    var query = pokeInput.value.trim().toLowerCase();
+    if (!query) return;
+    statusMsg.textContent = '';
+
+    if (cache[query]) { displayPokemon(cache[query]); return; }
+
+    statusMsg.textContent = 'Loading…';
+    findBtn.disabled = true;
+
+    fetch('https://pokeapi.co/api/v2/pokemon/' + encodeURIComponent(query))
+      .then(function(res) {
+        if (!res.ok) throw new Error('Pokémon "' + query + '" not found.');
+        return res.json();
+      })
+      .then(function(data) {
+        cache[query] = cache[data.name] = cache[String(data.id)] = data;
+        displayPokemon(data);
+        statusMsg.textContent = '';
+      })
+      .catch(function(err) {
+        statusMsg.textContent = err.message;
+        preview.classList.remove('visible');
+        currentPokemon = null;
+      })
+      .finally(function() { findBtn.disabled = false; });
+  }
+
+  function displayPokemon(data) {
+    currentPokemon = data;
+
+    var sprite =
+      (data.sprites.versions &&
+       data.sprites.versions['generation-v'] &&
+       data.sprites.versions['generation-v']['black-white'] &&
+       data.sprites.versions['generation-v']['black-white'].animated &&
+       data.sprites.versions['generation-v']['black-white'].animated.front_default) ||
+      data.sprites.front_default || '';
+
+    pokeImg.src = sprite;
+    pokeName.textContent = data.name;
+    pokeId.textContent   = '#' + String(data.id).padStart(3, '0');
+
+    pokeTypes.innerHTML = data.types.map(function(t) {
+      return '<span class="type-badge type-' + t.type.name + '">' + t.type.name + '</span>';
+    }).join('');
+
+    var cry = (data.cries && (data.cries.latest || data.cries.legacy)) ||
+      'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/' + data.id + '.ogg';
+    pokeAudio.src = cry;
+    pokeAudio.load();
+    pokeAudio.style.display = 'block';
+
+    var moves = data.moves.map(function(m){ return m.move.name; });
+    moveSelects.forEach(function(sel, i) {
+      sel.innerHTML = moves.map(function(m, idx) {
+        return '<option value="' + m + '"' + (idx === i ? ' selected' : '') + '>' + m + '</option>';
+      }).join('');
+    });
+
+    preview.classList.add('visible');
+    addBtn.disabled = team.length >= 6;
+  }
+
+  function addToTeam() {
+    if (!currentPokemon || team.length >= 6) return;
+
+    var sprite =
+      (currentPokemon.sprites.versions &&
+       currentPokemon.sprites.versions['generation-v'] &&
+       currentPokemon.sprites.versions['generation-v']['black-white'] &&
+       currentPokemon.sprites.versions['generation-v']['black-white'].animated &&
+       currentPokemon.sprites.versions['generation-v']['black-white'].animated.front_default) ||
+      currentPokemon.sprites.front_default || '';
+
+    team.push({
+      name:   currentPokemon.name,
+      sprite: sprite,
+      types:  currentPokemon.types.map(function(t){ return t.type.name; }),
+      moves:  moveSelects.map(function(s){ return s.value; })
+    });
+
+    renderTeam();
+
+    var orig = addBtn.textContent;
+    addBtn.textContent = '✓ Added!';
+    setTimeout(function(){ addBtn.textContent = orig; }, 1200);
+  }
+
+  function renderTeam() {
+    teamCount.textContent = team.length + ' / 6';
+    teamEmpty.style.display = team.length ? 'none' : 'block';
+    addBtn.disabled = team.length >= 6;
+
+    teamList.innerHTML = '';
+    team.forEach(function(p, i) {
+      var card = document.createElement('div');
+      card.className = 'team-card';
+      card.innerHTML =
+        '<div class="team-slot-num">' + (i+1) + '</div>' +
+        '<img src="' + p.sprite + '" alt="' + p.name + '" />' +
+        '<div class="team-card-info">' +
+          '<div class="name">' + p.name + '</div>' +
+          '<div class="team-card-moves">' +
+            p.moves.map(function(m){ return '<span class="move-pill">' + m + '</span>'; }).join('') +
+          '</div>' +
+        '</div>' +
+        '<button class="btn btn-red" data-idx="' + i + '">Remove</button>';
+      teamList.appendChild(card);
+    });
+
+    teamList.querySelectorAll('.btn-red').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        team.splice(+btn.dataset.idx, 1);
+        renderTeam();
+      });
+    });
+  }
+
+  findBtn.addEventListener('click', fetchPokemon);
+  pokeInput.addEventListener('keydown', function(e){ if (e.key === 'Enter') fetchPokemon(); });
+  addBtn.addEventListener('click', addToTeam);
+</script>
+</body>
+</html>
